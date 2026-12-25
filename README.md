@@ -10,7 +10,7 @@ Kein Build, keine Installation, keine fremden Server.
 |---|---|
 | `index.html` | Inhalt und Gestaltung |
 | `assets/seite.js` | Ablauf der Scroll-Reise. Zeiten stehen oben unter `T` (in Bildschirmhöhen) |
-| `assets/glas`, `assets/stadt` | Gerenderte Bildfolgen, `w` für Querformat, `t` für Hochformat |
+| `assets/glas`, `assets/stadt` | Gerenderte Bildfolgen, `w` für Querformat, `t` für Hochformat. `w2`/`t2` ist die volle Auflösung, sie blendet beim Anhalten ein |
 | `werkzeug/` | Blender-Skripte, mit denen die Bilder entstanden sind |
 | `impressum.html`, `datenschutz.html` | Vorlagen, gelbe Stellen müssen ausgefüllt werden |
 
@@ -23,8 +23,8 @@ Video in `assets/` legen, Zeile einkommentieren, fertig. Empfehlung: MP4 (H.264)
 
 ```bash
 pip install bpy pillow
-python werkzeug/stadt.py wide out 48 all 1 10   # Modus, Ordner, Anzahl, Bilder, Größe, Samples
-python werkzeug/glas.py wide out 24 all 1 16
+python werkzeug/stadt.py wide out 48 all 1 8   # Modus, Ordner, Anzahl, Bilder, Größe, Samples
+python werkzeug/glas.py wide out 24 all 1 14
 ```
 
 ## Vor der Veröffentlichung

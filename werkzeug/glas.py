@@ -14,7 +14,7 @@ def glass(name,tint=(1,1,1),rough=0.0,ior=1.46,disp=0,mixdiff=0):
     lp=n.new('ShaderNodeLightPath'); tr=n.new('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value=(*(.12+.80*c for c in tint),1)
     mx=n.new('ShaderNodeMixShader'); l.new(lp.outputs['Is Shadow Ray'],mx.inputs[0]); l.new(prev.outputs[0],mx.inputs[1]); l.new(tr.outputs[0],mx.inputs[2]); l.new(mx.outputs[0],out.inputs[0]); return m
 CL=glass('klar',(.985,.99,1)); CD=glass('klard',(.985,.99,1),disp=.04); FR=glass('matt',(1,1,1),.18,mixdiff=.42); VI=glass('viol',(.66,.50,1.0),0); VF=glass('violf',(.36,.17,.95),.06,mixdiff=.45); CY=glass('cyan',(.62,.95,1.0),0); CF=glass('cyf',(.05,.70,.86),.06,mixdiff=.45)
-PH=bpy.data.materials.new('bild'); PH.use_nodes=True; nt=PH.node_tree; b=nt.nodes['Principled BSDF']; im=nt.nodes.new('ShaderNodeTexImage'); im.image=bpy.data.images.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../assets/stadt/w/047.webp')); im.extension='EXTEND'
+PH=bpy.data.materials.new('bild'); PH.use_nodes=True; nt=PH.node_tree; b=nt.nodes['Principled BSDF']; im=nt.nodes.new('ShaderNodeTexImage'); im.image=bpy.data.images.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../assets/stadt/w2/047.webp')); im.extension='EXTEND'
 tc=nt.nodes.new('ShaderNodeTexCoord'); mp=nt.nodes.new('ShaderNodeMapping'); mp.inputs['Location'].default_value=(.40,0,0); mp.inputs['Scale'].default_value=(.5,1,1); nt.links.new(tc.outputs['Generated'],mp.inputs[0]); nt.links.new(mp.outputs[0],im.inputs[0]); nt.links.new(im.outputs[0],b.inputs['Base Color']); b.inputs['Roughness'].default_value=.25; b.inputs['Coat Weight'].default_value=1; b.inputs['Coat Roughness'].default_value=.02
 nt.links.new(im.outputs[0],b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value=.25
 root=bpy.data.objects.new('root',None); sc.collection.objects.link(root)
@@ -53,8 +53,8 @@ wv=n.new('ShaderNodeTexWave'); wv.inputs['Scale'].default_value=.7; wv.inputs['D
 e=cr.color_ramp.elements; e[0].position=0; e[0].color=(.10,.12,.22,1); e[1].position=1; e[1].color=(1,1,1,1); x=e.new(.45); x.color=(.55,.58,.74,1); x=e.new(.7); x.color=(.95,.96,1,1)
 l.new(cr.outputs[0],bg.inputs[0]); bg.inputs[1].default_value=.62
 cd=bpy.data.cameras.new('c'); cam=bpy.data.objects.new('c',cd); sc.collection.objects.link(cam); sc.camera=cam; cd.lens=62; cam.rotation_euler=(math.pi/2,0,0)
-wide=MODE=='wide'; sc.render.resolution_x,sc.render.resolution_y=(1600,1000) if wide else (800,1500); sc.render.resolution_percentage=int(SCALE*100); cd.sensor_fit='HORIZONTAL' if wide else 'VERTICAL'
-cam.location=(0,-15,0); cd.dof.use_dof=True; cd.dof.focus_distance=14.6; cd.dof.aperture_fstop=.55
+wide=MODE=='wide'; sc.render.resolution_x,sc.render.resolution_y=(2400,1500) if wide else (1260,2362); sc.render.resolution_percentage=int(SCALE*100); cd.sensor_fit='HORIZONTAL' if wide else 'VERTICAL'
+cam.location=(0,-15,0); cd.dof.use_dof=True; cd.dof.focus_distance=14.6; cd.dof.aperture_fstop=1.7
 root.location=(1.95,0,.12) if wide else (.15,0,-1.05); root.scale=(1,)*3 if wide else (.68,)*3
 def setf(t):
     e=t*t*(3-2*t); s=.45+e*1.0
@@ -68,7 +68,7 @@ c.use_denoising=True
 try: c.denoiser='OPENIMAGEDENOISE'
 except Exception as x: print(x)
 c.caustics_reflective=False; c.caustics_refractive=False
-sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=.62; sc.render.use_persistent_data=True
+sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=.62; sc.render.use_persistent_data=True; sc.render.filter_size=1.15
 os.makedirs(OUT,exist_ok=True)
 for f in (ONLY if ONLY is not None else range(N)):
     fp=f'{OUT}/{f:03d}.png'

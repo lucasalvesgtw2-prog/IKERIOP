@@ -61,13 +61,16 @@ class Folge {
     for (const s of [8, 4, 2, 1]) for (let i = 0; i < this.zahl; i += s) if (!da.has(i)) { da.add(i); reihe.push(i); }
     const b = this.b; let k = 0;
     const eins = () => {
-      if (satz !== this.satz || k >= reihe.length) return; const i = reihe[k++], im = new Image();
-      im.onload = () => { b[i] = im; anstoss(); eins(); };
-      im.onerror = eins; im.src = `assets/${this.o}/${satz}/${String(i).padStart(3, '0')}.webp`;
+      if (satz !== this.satz || k >= reihe.length) return;
+      const i = reihe[k++], url = `assets/${this.o}/${satz}/${String(i).padStart(3, '0')}.webp`, da = x => { b[i] = x; anstoss(); eins(); };
+      /* Als Rohdaten laden: die entpackt der Browser nebenbei, ohne das Scrollen zu bremsen.
+         Beim Öffnen per Doppelklick (file://) geht das nicht, dann als normales Bild. */
+      const alsBild = () => { const im = new Image(); im.onload = () => da(im); im.onerror = eins; im.src = url; };
+      if (location.protocol === 'file:') alsBild(); else fetch(url).then(a => a.ok ? a.blob() : Promise.reject()).then(da, alsBild);
     };
     for (let i = 0; i < 4; i++) eins();
   }
-  weg() { this.hz = -1; this.s.style.transition = 'none'; this.s.style.opacity = 0; }
+  weg() { this.hz = -1; const t = this.s.style; t.transition = 'none'; t.opacity = 0; t.visibility = 'hidden'; }
   /* Steht das Bild still, blendet die Version in voller Auflösung darüber. */
   scharf() {
     const z = this.z, satz = this.satz; if (z < 0 || this.hz === z || navigator.connection?.saveData) return; this.hz = z;
@@ -77,7 +80,7 @@ class Folge {
       const s0 = Math.max(this.B / im.naturalWidth, this.H / im.naturalHeight), k = Math.min(devicePixelRatio || 1, 1 / s0), W = Math.round(this.B * k), H = Math.round(this.H * k);
       if (this.s.width !== W || this.s.height !== H) { this.s.width = W; this.s.height = H; }
       const w = im.naturalWidth * s0 * k, h = im.naturalHeight * s0 * k; this.sx.imageSmoothingQuality = 'high'; this.sx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
-      this.s.style.transition = 'opacity .25s'; this.s.style.opacity = 1;
+      this.s.style.visibility = 'visible'; this.s.style.transition = 'opacity .25s'; this.s.style.opacity = 1;
     }, () => {});
   }
   /* Nur Bilder rund um die aktuelle Stelle entpackt halten: schont den Speicher auf dem Handy. */
@@ -97,6 +100,8 @@ class Folge {
     if (i < 0 || i === this.gezeigt) return; this.gezeigt = i;
     const im = this.m.get(i), { width: W, height: H } = this.c, s = Math.max(W / im.width, H / im.height), w = im.width * s, h = im.height * s;
     this.x.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+    /* Das Standbild darunter wird nicht mehr gebraucht */
+    if (!this.frei) { this.frei = true; const v = this.c.previousElementSibling; if (v?.tagName === 'PICTURE') v.style.visibility = 'hidden'; }
   }
 }
 const glas = new Folge($('#cGlas'), 'glas', 24, 20, { w: [1600, 1000], t: [840, 1575] }), stadt = new Folge($('#cStadt'), 'stadt', 48, 40, { w: [1520, 950], t: [840, 1587] });

@@ -36,18 +36,33 @@ def windows(nt,b):
     w=M('MULTIPLY',band(sp.outputs[0],3.4,.3,.7),band(sp.outputs[1],2.9,.3,.8))
     at=n.new('ShaderNodeAttribute'); at.attribute_name='tint'
     mx=n.new('ShaderNodeMix'); mx.data_type='RGBA'; l.new(w,mx.inputs[0]); l.new(at.outputs[0],mx.inputs[6]); mx.inputs[7].default_value=(.17,.2,.28,1)
+    fu=M('FRACT',M('MULTIPLY',sp.outputs[0],3.4)); 
+    inn=M('MULTIPLY',M('MULTIPLY',band(sp.outputs[0],3.4,.345,.655),band(sp.outputs[1],2.9,.35,.76)),M('GREATER_THAN',M('ABSOLUTE',M('SUBTRACT',fu,.5)),.022))
+    fr=n.new('ShaderNodeMix'); fr.data_type='RGBA'; l.new(inn,fr.inputs[0]); fr.inputs[6].default_value=(.90,.90,.90,1); fr.inputs[7].default_value=(.11,.14,.21,1); l.new(fr.outputs[2],mx.inputs[7])
     l.new(mx.outputs[2],b.inputs['Base Color'])
-    r=n.new('ShaderNodeMapRange'); r.inputs[3].default_value=.85; r.inputs[4].default_value=.12; l.new(w,r.inputs[0]); l.new(r.outputs[0],b.inputs['Roughness'])
+    r=n.new('ShaderNodeMapRange'); r.inputs[3].default_value=.85; r.inputs[4].default_value=.12; l.new(inn,r.inputs[0]); l.new(r.outputs[0],b.inputs['Roughness'])
 def tint(nt,b):
-    at=nt.nodes.new('ShaderNodeAttribute'); at.attribute_name='tint'; nt.links.new(at.outputs[0],b.inputs['Base Color'])
+    n,l=nt.nodes,nt.links; at=n.new('ShaderNodeAttribute'); at.attribute_name='tint'
+    g=n.new('ShaderNodeNewGeometry'); sp=n.new('ShaderNodeSeparateXYZ'); l.new(g.outputs['Position'],sp.inputs[0])
+    m=n.new('ShaderNodeMath'); m.operation='MULTIPLY'; l.new(sp.outputs[2],m.inputs[0]); m.inputs[1].default_value=24; f=n.new('ShaderNodeMath'); f.operation='FRACT'; l.new(m.outputs[0],f.inputs[0])
+    st=n.new('ShaderNodeMapRange'); l.new(f.outputs[0],st.inputs[0]); st.inputs[1].default_value=0; st.inputs[2].default_value=.45; st.inputs[3].default_value=1; st.inputs[4].default_value=0
+    cd_=n.new('ShaderNodeCameraData'); fd=n.new('ShaderNodeMapRange'); l.new(cd_.outputs['View Distance'],fd.inputs[0]); fd.inputs[1].default_value=26; fd.inputs[2].default_value=46; fd.inputs[3].default_value=.42; fd.inputs[4].default_value=0
+    k=n.new('ShaderNodeMath'); k.operation='MULTIPLY'; l.new(st.outputs[0],k.inputs[0]); l.new(fd.outputs[0],k.inputs[1])
+    mx=n.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.blend_type='MULTIPLY'; l.new(k.outputs[0],mx.inputs[0]); l.new(at.outputs[0],mx.inputs[6]); mx.inputs[7].default_value=(.45,.42,.42,1); l.new(mx.outputs[2],b.inputs['Base Color'])
+def leaf(nt,b):
+    n,l=nt.nodes,nt.links; tc=n.new('ShaderNodeTexCoord'); no=n.new('ShaderNodeTexNoise'); no.inputs['Scale'].default_value=7; no.inputs['Detail'].default_value=4; l.new(tc.outputs['Object'],no.inputs['Vector'])
+    cr=n.new('ShaderNodeValToRGB'); l.new(no.outputs[0],cr.inputs[0]); e=cr.color_ramp.elements; e[0].position=.36; e[0].color=(.05,.14,.05,1); e[1].position=.66; e[1].color=(.27,.44,.20,1); l.new(cr.outputs[0],b.inputs['Base Color'])
+    bu=n.new('ShaderNodeBump'); bu.inputs['Strength'].default_value=.9; bu.inputs['Distance'].default_value=.12; l.new(no.outputs[0],bu.inputs['Height']); l.new(bu.outputs[0],b.inputs['Normal'])
 mWall=mat('wall',(.8,.8,.8),build=windows); mRoof=mat('roof',(.6,.6,.6),.75,build=tint)
 mGround=mat('street',(.56,.58,.64),.9); mBlock=mat('block',(.78,.78,.79),.9); mPark=mat('park',(.36,.55,.31),.95)
-mWater=mat('water',(.30,.52,.68),.08,.7); mTree=mat('tree',(.16,.32,.15),.9); mCar=mat('car',(.8,.8,.82),.25,.6,build=None)
+mWater=mat('water',(.30,.52,.68),.08,.7); mTree=mat('tree',(.16,.32,.15),.9,build=leaf); mCar=mat('car',(.8,.8,.82),.25,.6,build=None)
 mLine=mat('line',(.86,.87,.9),.9)
 def hot(nt,b): pass
 mHotW=mat('hotW',(.35,.2,.85),.35,.5,build=windows)
 for l_ in [l for l in mHotW.node_tree.links if l.from_node.type=='ATTRIBUTE']: mHotW.node_tree.links.remove(l_)
-HOTMIX=[n for n in mHotW.node_tree.nodes if n.type=='MIX'][0].inputs[6]; mHotR=mat('hotR',(.3,.16,.8),.4,.5)
+HOTMIX=[n for n in mHotW.node_tree.nodes if n.type=='MIX'][0].inputs[6]; mHotR=mat('hotR',(.3,.16,.8),.4,.5,build=tint)
+for l_ in [l for l in mHotR.node_tree.links if l.from_node.type=='ATTRIBUTE']: mHotR.node_tree.links.remove(l_)
+HOTROOF=[n for n in mHotR.node_tree.nodes if n.type=='MIX'][0].inputs[6]
 # ---------- Netz-Sammler
 class Mesh:
     def __init__(s): s.v=[];s.f=[];s.uv=[];s.t=[];s.m=[]
@@ -179,9 +194,9 @@ B.make('bau',[mWall,mRoof]); G.make('boden',[mGround,mBlock,mPark,mWater,mLine])
 # Baeume / Autos als Instanzen
 tm=[]
 for k in range(4):
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3,radius=1); o=bpy.context.object
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=5,radius=1); o=bpy.context.object
     for v in o.data.vertices:
-        f=1+.28*noise.noise(v.co*2.1+V(k*9,0,0))+.14*noise.noise(v.co*5+V(k*4,3,0)); v.co=v.co*f; v.co.z=v.co.z*.95+1.0
+        f=1+.28*noise.noise(v.co*2.1+V(k*9,0,0))+.14*noise.noise(v.co*5+V(k*4,3,0))+.13*noise.noise(v.co*11+V(3,k*7,1)); v.co=v.co*f; v.co.z=v.co.z*.95+1.0
     o.data.materials.append(mTree); o.data.shade_smooth(); tm.append(o.data); bpy.data.objects.remove(o)
 for p,s in trees:
     o=bpy.data.objects.new('t',random.choice(tm)); o.location=p+V(0,0,.05); o.scale=(s*.72,s*.72,s*random.uniform(.75,1.0)); o.rotation_euler[2]=random.uniform(0,6); sc.collection.objects.link(o)
@@ -200,7 +215,7 @@ w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Bac
 L=bpy.data.lights.new('s','SUN'); L.energy=4.6; L.angle=math.radians(2.2); L.color=(1,.94,.86); o=bpy.data.objects.new('s',L); o.rotation_euler=(math.radians(50),0,math.radians(-52)); sc.collection.objects.link(o)
 # ---------- Kamera
 cd=bpy.data.cameras.new('c'); cam=bpy.data.objects.new('c',cd); sc.collection.objects.link(cam); sc.camera=cam; cd.clip_end=600; cd.sensor_fit='VERTICAL'
-wide=MODE=='wide'; sc.render.resolution_x,sc.render.resolution_y=(1440,900) if wide else (720,1360); sc.render.resolution_percentage=int(SCALE*100)
+wide=MODE=='wide'; sc.render.resolution_x,sc.render.resolution_y=(2240,1400) if wide else (1260,2380); sc.render.resolution_percentage=int(SCALE*100)
 tgt,hh=HOT
 def ease(t): return t*t*t*(t*(6*t-15)+10)
 def setcam(t):
@@ -216,7 +231,7 @@ def setcam(t):
         if h: h.inputs[1].default_value=(1-e)*150+e*48; h.inputs[2].default_value=(1-e)*260+e*135
     k=min(1,max(0,(t-.25)/.45)); a=(.88,.86,.84); 
     HOTMIX.default_value=tuple(a[i]*(1-k)+(.27,.13,.80)[i]*k for i in range(3))+(1,)
-    mHotR.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=tuple((.6,.45,.4)[i]*(1-k)+(.22,.10,.72)[i]*k for i in range(3))+(1,)
+    HOTROOF.default_value=tuple((.6,.45,.4)[i]*(1-k)+(.22,.10,.72)[i]*k for i in range(3))+(1,)
     bpy.context.view_layer.update()
 rr=random.Random(5); P2=[tgt+V(0,0,hh+.7)]
 for dx,dy in((-7,5.5),(6.5,7.5),(8,-4.5),(-6.5,-7),(1.5,14),(16,3)): P2.append(tgt+V(dx,dy,2.6))
@@ -224,7 +239,7 @@ sc.render.engine='CYCLES'; cy=sc.cycles; cy.samples=SPP; cy.use_adaptive_samplin
 try: cy.use_denoising=True; cy.denoiser='OPENIMAGEDENOISE'
 except Exception as x: print('denoise',x)
 sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=.12
-sc.render.image_settings.file_format='PNG'; sc.render.use_persistent_data=True
+sc.render.image_settings.file_format='PNG'; sc.render.use_persistent_data=True; sc.render.filter_size=1.15
 os.makedirs(OUT,exist_ok=True); trk=[]
 for f in range(N):
     setcam(f/(N-1)); trk.append([[round(c,4) for c in (lambda s:(s.x,1-s.y,s.z))(world_to_camera_view(sc,cam,p))][:2] for p in P2])
