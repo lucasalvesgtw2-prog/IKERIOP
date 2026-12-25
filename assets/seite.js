@@ -45,14 +45,15 @@ function setzeRang(r) {
 
 /* ---------- Bildfolgen (aus Blender gerendert) auf Canvas ---------- */
 class Folge {
-  constructor(canvas, ordner, breit, hoch, groesse) { this.g = groesse; this.c = canvas; this.x = canvas.getContext('2d'); this.o = ordner; this.n = { w: breit, t: hoch }; this.soll = 0; this.gezeigt = -1; this.lade = false; }
+  constructor(canvas, ordner, breit, hoch, groesse) { this.g = groesse; this.c = canvas; this.x = canvas.getContext('2d'); this.o = ordner; this.n = { w: breit, t: hoch }; this.gezeigt = -1; this.lade = false; this.z = -1;
+    this.s = canvas.cloneNode(); this.s.id = ''; this.s.className = 'fill scharf'; canvas.after(this.s); this.sx = this.s.getContext('2d'); }
   masse(B, H) {
     const satz = B / H < .85 ? 't' : 'w', d = Math.min(devicePixelRatio || 1, 2);
     if (satz !== this.satz) { this.satz = satz; this.b = []; this.m?.forEach(x => x.close?.()); this.m = new Map(); this.gezeigt = -1; this.zahl = this.n[satz]; if (this.lade) this.start(); }
     this.B = B; this.H = H;
     /* Leinwand nie größer als das Bild selbst: das Hochskalieren macht die Grafikkarte gratis */
     const [bw, bh] = this.g[satz], k = Math.min(d, 1 / Math.max(B / bw, H / bh));
-    this.c.width = Math.round(B * k); this.c.height = Math.round(H * k); this.gezeigt = -1;
+    this.c.width = Math.round(B * k); this.c.height = Math.round(H * k); this.gezeigt = -1; this.weg(); this.z = -1;
   }
   /* Grob zuerst (jedes 8. Bild), dann verfeinern: Es ist sofort etwas da. */
   start() {
@@ -66,6 +67,19 @@ class Folge {
     };
     for (let i = 0; i < 4; i++) eins();
   }
+  weg() { this.hz = -1; this.s.style.transition = 'none'; this.s.style.opacity = 0; }
+  /* Steht das Bild still, blendet die Version in voller Auflösung darüber. */
+  scharf() {
+    const z = this.z, satz = this.satz; if (z < 0 || this.hz === z || navigator.connection?.saveData) return; this.hz = z;
+    const im = new Image(); im.src = `assets/${this.o}/${satz}2/${String(z).padStart(3, '0')}.webp`;
+    im.decode().then(() => {
+      if (this.z !== z || this.hz !== z || this.satz !== satz) return;
+      const s0 = Math.max(this.B / im.naturalWidth, this.H / im.naturalHeight), k = Math.min(devicePixelRatio || 1, 1 / s0), W = Math.round(this.B * k), H = Math.round(this.H * k);
+      if (this.s.width !== W || this.s.height !== H) { this.s.width = W; this.s.height = H; }
+      const w = im.naturalWidth * s0 * k, h = im.naturalHeight * s0 * k; this.sx.imageSmoothingQuality = 'high'; this.sx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+      this.s.style.transition = 'opacity .25s'; this.s.style.opacity = 1;
+    }, () => {});
+  }
   /* Nur Bilder rund um die aktuelle Stelle entpackt halten: schont den Speicher auf dem Handy. */
   vorrat(z) {
     const m = this.m, b = this.b, n = 6; this.holt ??= new Set();
@@ -77,7 +91,7 @@ class Folge {
     }
   }
   zeichne(t) {
-    if (!this.b) return; const z = Math.round(clamp(t) * (this.zahl - 1)); this.vorrat(z);
+    if (!this.b) return; const z = Math.round(clamp(t) * (this.zahl - 1)); if (z !== this.z) { this.z = z; this.weg(); } this.vorrat(z);
     /* Nächstliegendes Bild nehmen, das schon entpackt ist */
     let i = -1; for (let d = 0; d < this.zahl && i < 0; d++) i = this.m.has(z - d) ? z - d : this.m.has(z + d) ? z + d : -1;
     if (i < 0 || i === this.gezeigt) return; this.gezeigt = i;
@@ -85,7 +99,7 @@ class Folge {
     this.x.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
   }
 }
-const glas = new Folge($('#cGlas'), 'glas', 24, 20, { w: [1600, 1000], t: [800, 1500] }), stadt = new Folge($('#cStadt'), 'stadt', 48, 40, { w: [1440, 900], t: [720, 1360] });
+const glas = new Folge($('#cGlas'), 'glas', 24, 20, { w: [1600, 1000], t: [840, 1575] }), stadt = new Folge($('#cStadt'), 'stadt', 48, 40, { w: [1520, 950], t: [840, 1587] });
 
 /* ---------- Stecknadeln folgen der 3D-Kamera ---------- */
 const NADELN = ['Ihr Betrieb', 'Trattoria Fiorella', 'Sushi Kaori', 'Taverne Elia', 'Brennwerk Burger', 'Zum Goldenen Anker', 'Bistro Achtzehn'];
@@ -205,8 +219,10 @@ function bild(z) {
   maus += (mausZ - maus) * (1 - Math.exp(-dt / 220)); if (Math.abs(mausZ - maus) < .002) maus = mausZ;
   if (scrollY < reise.offsetTop + reise.offsetHeight || gezeigt !== ist) { gezeigt = ist; zeige(ist); }
   for (const s of schweber) { const r = s.parentElement.getBoundingClientRect(); if (r.bottom > -200 && r.top < H + 200) s.style.translate = `0 ${(r.top * -s.dataset.p).toFixed(1)}px`; }
-  if (ist !== soll || maus !== mausZ) requestAnimationFrame(bild); else laeuft = false;
+  if (ist !== soll || maus !== mausZ) requestAnimationFrame(bild);
+  else { laeuft = false; clearTimeout(pause); pause = setTimeout(() => { if (scrollY < reise.offsetTop + reise.offsetHeight) (city.classList.contains('on') ? stadt : glas).scharf(); }, 110); }
 }
+let pause;
 function anstoss() { if (live && !laeuft) { laeuft = true; letzte = 0; requestAnimationFrame(bild); } }
 
 function aufbau() {
