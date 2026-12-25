@@ -1,56 +1,33 @@
-# Ikeriop Studios — Landingpage
+# Ikeriop Studios: Website
 
-Einseitige Landingpage für die Webdesign-Agentur **Ikeriop Studios**.
-Alles steckt in einer einzigen Datei: `index.html` (HTML + CSS + JS).
-Doppelklick genügt — die Seite läuft ohne Build-Schritt im Browser.
+Helle Glas-Website mit Scroll-Reise: Die Startseite altert von 2026 bis 1999, eine Glasscheibe macht sie
+wieder modern, danach fliegt die Kamera über eine 3D-Stadt.
 
-## Technik
+**Öffnen:** Ordner komplett herunterladen und `index.html` doppelklicken. Der Ordner `assets/` muss daneben liegen.
+Kein Build, keine Installation, keine fremden Server.
 
-| Baustein   | Einsatz                                                        |
-|------------|----------------------------------------------------------------|
-| Tailwind   | Layout & Utilities (Play-CDN)                                  |
-| Custom CSS | Glassmorphism, Cursor, Preloader, Mockups, Verläufe            |
-| GSAP + ScrollTrigger | Text-Reveal, Scroll-Animationen, Parallax, Zähler    |
-| Three.js   | Partikelfeld + Drahtgitter im Hero, reagiert auf die Maus      |
+| Datei | Inhalt |
+|---|---|
+| `index.html` | Inhalt und Gestaltung |
+| `assets/seite.js` | Ablauf der Scroll-Reise. Zeiten stehen oben unter `T` (in Bildschirmhöhen) |
+| `assets/glas`, `assets/stadt` | Gerenderte Bildfolgen, `w` für Querformat, `t` für Hochformat |
+| `werkzeug/` | Blender-Skripte, mit denen die Bilder entstanden sind |
+| `impressum.html`, `datenschutz.html` | Vorlagen, gelbe Stellen müssen ausgefüllt werden |
 
-Schriften: **Syne** (Headlines) und **Inter** (Fließtext) via Google Fonts.
-Farben: Hintergrund `#050505`, Cyber-Violett `#8b5cf6`, Neon-Cyan `#06b6d4`.
+## Higgsfield-Videos
 
-## Higgsfield-Videos einfügen
+Vier Stellen in `index.html` sind mit `HIGGSFIELD VIDEO` markiert (Hero und drei Leistungen).
+Video in `assets/` legen, Zeile einkommentieren, fertig. Empfehlung: MP4 (H.264), ohne Ton, unter 6 MB.
 
-Im Code sind alle Stellen mit `>>> HIGGSFIELD VIDEO HIER EINFÜGEN <<<` markiert.
-Dort jeweils die auskommentierte `<source>`-Zeile aktivieren:
+## Bilder neu rendern
 
-```html
-<video autoplay loop muted playsinline preload="none">
-  <source src="assets/hero-neon-waves.mp4" type="video/mp4">
-</video>
+```bash
+pip install bpy pillow
+python werkzeug/stadt.py wide out 48 all 1 10   # Modus, Ordner, Anzahl, Bilder, Größe, Samples
+python werkzeug/glas.py wide out 24 all 1 16
 ```
 
-| Stelle              | Prompt-Empfehlung für Higgsfield                                                        |
-|---------------------|------------------------------------------------------------------------------------------|
-| Hero-Hintergrund    | *Abstract dark glowing neon waves, cinematic lighting, slow motion, cyber aesthetic, high quality 3D render* |
-| Karte „Redesign"    | *High-tech wireframe morphing into a modern website, dark background, violet glow*        |
-| Karte „KI"          | *Glowing neural network nodes connecting, abstract AI data flow, cyan and violet light*   |
-| Karte „Local SEO"   | *Cinematic 3D city map zooming in, glowing location pin, neon grid, dark futuristic*      |
+## Vor der Veröffentlichung
 
-Solange kein Video hinterlegt ist, läuft an jeder Stelle ein animierter
-Verlaufs-Platzhalter — die Seite wirkt also auch ohne Assets fertig.
-Sobald ein Video geladen ist, wird es automatisch eingeblendet.
-
-**Empfehlung:** H.264/MP4, 1920×1080, unter 6 MB, ohne Ton.
-Die Videos gehören in einen Ordner `assets/` neben die `index.html`.
-
-## Vorher/Nachher-Slider
-
-Beide Websites im Showcase sind als HTML/CSS nachgebaut — sofort vorführbar.
-Wer echte Screenshots zeigen möchte, aktiviert in `#compare-before` bzw.
-`#compare-after` das vorbereitete `<img>`-Tag; es legt sich automatisch über
-das Mockup.
-
-## Vor dem Livegang
-
-- [ ] Impressum, Datenschutz und AGB verlinken (Platzhalter `href="#"` im Footer)
-- [ ] Social-Media-Links im Footer auf die echten Profile setzen
-- [ ] `og:image` im `<head>` auf ein echtes Vorschaubild setzen
-- [ ] Tailwind lokal kompilieren statt Play-CDN (Performance)
+- [ ] `impressum.html` und `datenschutz.html` ausfüllen
+- [ ] `og:image` im `<head>` mit der echten Domain eintragen
